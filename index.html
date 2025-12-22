@@ -1,307 +1,481 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Inspiratory Capacity Predictor with PIC Score</title>
-<style>
-  body {
-    font-family: Arial, sans-serif;
-    margin: 40px;
-    max-width: 700px;
-    line-height: 1.5;
-  }
-  h2 {
-    text-align: center;
-  }
-  label {
-    display: block;
-    margin-top: 10px;
-  }
-  input,
-  select,
-  button {
-    width: 100%;
-    padding: 8px;
-    margin-top: 5px;
-    font-size: 16px;
-  }
-  button {
-    background-color: #0078d7;
-    color: white;
-    border: none;
-    margin-top: 15px;
-    cursor: pointer;
-  }
-  button:hover {
-    background-color: #005fa3;
-  }
-  .result {
-    margin-top: 20px;
-    padding: 10px;
-    background: #f4f4f4;
-    border: 1px solid #ccc;
-  }
-  .table-title {
-    margin-top: 40px;
-    font-weight: bold;
-    font-size: 1.1em;
-    text-align: center;
-  }
-  pre {
-    background:#f0f0f0;
-    padding:10px;
-    border:1px solid #ccc;
-    font-family: monospace;
-    overflow-x: auto;
-  }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inspiratory Capacity & PIC Score</title>
+  <style>
+    :root {
+      --primary: #0078d7;
+      --primary-dark: #005a9e;
+      --bg-page: #f0f2f5;
+      --bg-card: #ffffff;
+      --text-main: #2c3e50;
+      --text-muted: #6c757d;
+      --border: #e9ecef;
+      --shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+      --radius: 8px;
+      --spacing: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      margin: 0;
+      padding: 20px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      margin: 0 0 8px 0;
+      color: var(--primary);
+    }
+
+    p.subtitle {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .section-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .input-group {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 500;
+      font-size: 0.95rem;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ced4da;
+      border-radius: 6px;
+      font-size: 16px;
+      /* Prevents zoom on iOS */
+      transition: border-color 0.2s;
+    }
+
+    input[type="number"]:focus {
+      border-color: var(--primary);
+      outline: none;
+    }
+
+    /* Segmented Control */
+    .segmented-control {
+      display: flex;
+      background: #e9ecef;
+      border-radius: 6px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .segmented-control input {
+      display: none;
+    }
+
+    .segmented-control label {
+      flex: 1;
+      text-align: center;
+      padding: 8px;
+      margin: 0;
+      background: transparent;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: all 0.2s;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .segmented-control input:checked+label {
+      background: white;
+      color: var(--primary);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      font-weight: 600;
+    }
+
+    /* Results Area */
+    .results-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .result-box {
+      background: #f8f9fa;
+      padding: 12px;
+      border-radius: 6px;
+      text-align: center;
+    }
+
+    .result-box.primary {
+      background: #e7f5ff;
+      /* Light blue */
+      grid-column: span 2;
+      border: 1px solid #b6e0fe;
+    }
+
+    .result-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+    }
+
+    .result-value {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .result-value.large {
+      font-size: 1.8rem;
+      color: var(--primary);
+    }
+
+    .pic-score-display {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .pic-total {
+      font-size: 1.5rem;
+      font-weight: bold;
+      color: var(--primary);
+    }
+
+    .helper-text {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Read-only feedback for Inspiration Score */
+    .auto-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background-color: #e2e6ea;
+      color: #495057;
+      margin-left: 8px;
+      vertical-align: middle;
+    }
+
+    .feedback-message {
+      font-size: 0.85rem;
+      margin-top: 6px;
+      padding: 8px;
+      border-radius: 4px;
+    }
+
+    .feedback-good {
+      background-color: #d4edda;
+      color: #155724;
+    }
+
+    .feedback-warn {
+      background-color: #fff3cd;
+      color: #856404;
+    }
+
+    .feedback-bad {
+      background-color: #f8d7da;
+      color: #721c24;
+    }
+  </style>
 </head>
+
 <body>
 
-<h2>Inspiratory Capacity Predictor (Polgar & Promadhat 1979)</h2>
+  <div class="container">
+    <header>
+      <h1>Insp. Capacity & PIC Score</h1>
+      <p class="subtitle">Clinical Predictor (Polgar & Promadhat)</p>
+      <div style="margin-top: 10px;">
+        <a href="old_index.html"
+          style="font-size: 0.85rem; color: var(--primary); text-decoration: none; border-bottom: 1px dashed var(--primary);">
+          &larr; Switch to Legacy View
+        </a>
+      </div>
+    </header>
 
-<label for="sex">Sex:</label>
-<select id="sex" onchange="resetInspiration()">
-  <option value="male">Male</option>
-  <option value="female">Female</option>
-</select>
+    <!-- Patient Demographics -->
+    <div class="card">
+      <div class="section-title">Patient Demographics</div>
 
-<label for="height">Height (cm):</label>
-<input type="number" id="height" min="140" max="200" placeholder="e.g., 175" onchange="resetInspiration()" />
+      <div class="input-group">
+        <label>Sex</label>
+        <div class="segmented-control">
+          <input type="radio" name="sex" id="sex_male" value="male" checked onchange="app.calculate()">
+          <label for="sex_male">Male</label>
 
-<label for="age">Age (years):</label>
-<input type="number" id="age" min="20" max="80" placeholder="20–80" onchange="resetInspiration()" />
+          <input type="radio" name="sex" id="sex_female" value="female" onchange="app.calculate()">
+          <label for="sex_female">Female</label>
+        </div>
+      </div>
 
-<label for="weight">Weight (kg):</label>
-<input type="number" id="weight" min="30" max="200" placeholder="e.g., 70" onchange="resetInspiration()" />
+      <div class="input-group">
+        <label for="height">Height (cm)</label>
+        <input type="number" id="height" min="140" max="200" placeholder="140 - 200" oninput="app.calculate()">
+      </div>
 
-<label for="inspVolume">Incentive Spirometer Volume Achieved (mL):</label>
-<input type="number" id="inspVolume" min="0" placeholder="Enter spirometer volume" oninput="autoSetInspiration()" />
+      <div class="input-group">
+        <label for="age">Age (years)</label>
+        <input type="number" id="age" min="20" max="80" placeholder="20 - 80" oninput="app.calculate()">
+      </div>
 
-<h3>PIC Score (Manual Input)</h3>
+      <div class="input-group">
+        <label for="weight">Weight (kg)</label>
+        <input type="number" id="weight" min="30" max="200" placeholder="30 - 200" oninput="app.calculate()">
+      </div>
+    </div>
 
-<label for="pain">Pain (1-3):</label>
-<select id="pain">
-  <option value="1">1 - Severe pain</option>
-  <option value="2">2 - Moderate pain</option>
-  <option value="3">3 - No pain</option>
-</select>
+    <!-- Clinical Assessment -->
+    <div class="card">
+      <div class="section-title">Clinical Assessment</div>
 
-<label for="inspiration">Inspiration (1-4):</label>
-<select id="inspiration">
-  <option value="4">4 - Above Goal Volume</option>
-  <option value="3">3 - Goal to Alert Volume</option>
-  <option value="2">2 - Goal below Alert Volume</option>
-  <option value="1">1 - Unable to do Incentive Spirometry</option>
-</select>
+      <!-- Pain -->
+      <div class="input-group">
+        <label>Pain Score (P)</label>
+        <div class="segmented-control">
+          <input type="radio" name="pain" id="pain_1" value="1" onchange="app.calculate()">
+          <label for="pain_1">1 (Severe)</label>
 
-<label for="cough">Cough (1-3):</label>
-<select id="cough">
-  <option value="1">1 - Weak/ineffective</option>
-  <option value="2">2 - Moderate</option>
-  <option value="3">3 - Strong/effective</option>
-</select>
+          <input type="radio" name="pain" id="pain_2" value="2" onchange="app.calculate()">
+          <label for="pain_2">2 (Mod)</label>
 
-<button onclick="predictIC()">Calculate Predicted IC, Volumes & PIC Score</button>
+          <input type="radio" name="pain" id="pain_3" value="3" checked onchange="app.calculate()">
+          <label for="pain_3">3 (None)</label>
+        </div>
+      </div>
 
-<div id="output" class="result"></div>
+      <!-- Cough -->
+      <div class="input-group">
+        <label>Cough Score (C)</label>
+        <div class="segmented-control">
+          <input type="radio" name="cough" id="cough_1" value="1" onchange="app.calculate()">
+          <label for="cough_1">1 (Weak)</label>
 
-<!-- PIC Score Table Visual Reference -->
-<div class="table-title">PIC Score Table Reference</div>
-<pre>
-Category    | 1              | 2               | 3                | 4 (Inspiration only)
-----------------------------------------------------------------------------------------
-Pain        | Severe pain    | Moderate pain   | No pain          |
-Inspiration | Unable to do   | Goal below alert| Goal to alert    | Above goal volume
-Cough       | Weak/ineffective| Moderate       | Strong/effective |
-</pre>
+          <input type="radio" name="cough" id="cough_2" value="2" onchange="app.calculate()">
+          <label for="cough_2">2 (Mod)</label>
 
-<!-- Predictive Inspiratory Capacity Table Visual Reference -->
-<div class="table-title">Predictive Inspiratory Capacity (mL) Reference Table</div>
+          <input type="radio" name="cough" id="cough_3" value="3" checked onchange="app.calculate()">
+          <label for="cough_3">3 (Strong)</label>
+        </div>
+      </div>
 
-<b>Male</b>
-<pre>
-Height (in) |  20   30   40   50   60   70   80 (Age years)
-----------------------------------------------------------
-58          | 2000 1950 1850 1750 1650 1550 1450
-62          | 2300 2200 2100 2000 1900 1800 1700
-66          | 2650 2550 2450 2350 2250 2100 1950
-70          | 3000 2900 2800 2650 2550 2400 2250
-74          | 3500 3350 3200 3050 2900 2750 2600
-78          | 4100 3950 3800 3600 3450 3300 3150
-</pre>
+      <!-- Inspiration Volume -->
+      <div class="input-group">
+        <label for="active_vol">Incentive Spirometry Volume (mL)</label>
+        <input type="number" id="active_vol" placeholder="Patient Attempt" oninput="app.calculate()">
+        <div class="helper-text">Enter the volume achieved by the patient.</div>
+      </div>
 
-<b>Female</b>
-<pre>
-Height (in) |  20   30   40   50   60   70   80 (Age years)
-----------------------------------------------------------
-58          | 1900 1800 1700 1600 1500 1400 1300
-62          | 2150 2050 1950 1850 1750 1650 1550
-66          | 2500 2400 2300 2200 2100 2000 1900
-70          | 3100 2950 2800 2650 2500 2350 2200
-</pre>
+      <!-- Calculated Inspiration Score Display -->
+      <div class="input-group">
+        <label>Inspiration Score (I) <span class="auto-tag">Auto-Calculated</span></label>
+        <div id="inspiration-feedback" class="feedback-message" style="display:none;"></div>
+        <input type="hidden" id="inspiration_score" value="1">
+      </div>
+    </div>
 
-<script>
-const icTable = {
-  male: {
-    58: {20:2000,30:1950,40:1850,50:1750,60:1650,70:1550,80:1450},
-    62: {20:2300,30:2200,40:2100,50:2000,60:1900,70:1800,80:1700},
-    66: {20:2650,30:2550,40:2450,50:2350,60:2250,70:2100,80:1950},
-    70: {20:3000,30:2900,40:2800,50:2650,60:2550,70:2400,80:2250},
-    74: {20:3500,30:3350,40:3200,50:3050,60:2900,70:2750,80:2600},
-    78: {20:4100,30:3950,40:3800,50:3600,60:3450,70:3300,80:3150}
-  },
-  female: {
-    58: {20:1900,30:1800,40:1700,50:1600,60:1500,70:1400,80:1300},
-    62: {20:2150,30:2050,40:1950,50:1850,60:1750,70:1650,80:1550},
-    66: {20:2500,30:2400,40:2300,50:2200,60:2100,70:2000,80:1900},
-    70: {20:3100,30:2950,40:2800,50:2650,60:2500,70:2350,80:2200}
-  }
-};
+    <!-- Results -->
+    <div class="card">
+      <div class="section-title">Results</div>
 
-function nearestValue(arr, val) {
-  return arr.reduce((prev, curr) =>
-    Math.abs(curr - val) < Math.abs(prev - val) ? curr : prev
-  );
-}
+      <div class="results-grid">
+        <div class="result-box primary">
+          <div class="result-label">Predicted Inspiratory Capacity</div>
+          <div class="result-value large" id="res_ic">-</div>
+        </div>
 
-// Global variables to store predicted volumes for inspiration auto-calculation
-let globalGoalVolume = null;
-let globalAlertVolume = null;
+        <div class="result-box">
+          <div class="result-label">Goal Vol (80%)</div>
+          <div class="result-value" id="res_goal">-</div>
+        </div>
 
-function resetInspiration() {
-  // When key inputs change, clear incentive spirometer and reset inspiration dropdown
-  document.getElementById("inspVolume").value = "";
-  document.getElementById("inspiration").value = "";
-  globalGoalVolume = null;
-  globalAlertVolume = null;
-}
+        <div class="result-box">
+          <div class="result-label">Alert Vol (15ml/kg)</div>
+          <div class="result-value" id="res_alert">-</div>
+        </div>
+      </div>
 
-function autoSetInspiration() {
-  const inspVolInput = document.getElementById("inspVolume");
-  const inspSelect = document.getElementById("inspiration");
-  const inspVol = parseFloat(inspVolInput.value);
+      <div class="pic-score-display">
+        <div>
+          <span style="font-weight:600; color:var(--text-main);">Total PIC Score</span><br>
+          <span style="font-size:0.85rem; color:var(--text-muted);">(Pain + Insp + Cough)</span>
+        </div>
+        <div class="pic-total" id="res_pic">-</div>
+      </div>
+    </div>
+  </div>
 
-  if (globalGoalVolume === null || globalAlertVolume === null) {
-    // We need predicted volumes calculated first
-    return;
-  }
+  <script>
+    const app = {
+      // Data Tables
+      icTable: {
+        male: {
+          58: { 20: 2000, 30: 1950, 40: 1850, 50: 1750, 60: 1650, 70: 1550, 80: 1450 },
+          62: { 20: 2300, 30: 2200, 40: 2100, 50: 2000, 60: 1900, 70: 1800, 80: 1700 },
+          66: { 20: 2650, 30: 2550, 40: 2450, 50: 2350, 60: 2250, 70: 2100, 80: 1950 },
+          70: { 20: 3000, 30: 2900, 40: 2800, 50: 2650, 60: 2550, 70: 2400, 80: 2250 },
+          74: { 20: 3500, 30: 3350, 40: 3200, 50: 3050, 60: 2900, 70: 2750, 80: 2600 },
+          78: { 20: 4100, 30: 3950, 40: 3800, 50: 3600, 60: 3450, 70: 3300, 80: 3150 }
+        },
+        female: {
+          58: { 20: 1900, 30: 1800, 40: 1700, 50: 1600, 60: 1500, 70: 1400, 80: 1300 },
+          62: { 20: 2150, 30: 2050, 40: 1950, 50: 1850, 60: 1750, 70: 1650, 80: 1550 },
+          66: { 20: 2500, 30: 2400, 40: 2300, 50: 2200, 60: 2100, 70: 2000, 80: 1900 },
+          70: { 20: 3100, 30: 2950, 40: 2800, 50: 2650, 60: 2500, 70: 2350, 80: 2200 }
+        }
+      },
 
-  if (isNaN(inspVol) || inspVol <= 0) {
-    inspSelect.value = "";
-    return;
-  }
+      // Utilities
+      nearestValue: (arr, val) => arr.reduce((p, c) => Math.abs(c - val) < Math.abs(p - val) ? c : p),
 
-  // Determine inspiration score:
-  // 4 - Above Goal Volume
-  // 3 - Goal to Alert Volume (between goalVolume and alertVolume)
-  // 2 - Below Alert Volume (below alertVolume)
-  // 1 - Unable to do Incentive Spirometry (0 or empty)
+      // Main Calculation
+      calculate: () => {
+        // 1. Gather Inputs
+        const sex = document.querySelector('input[name="sex"]:checked').value;
+        const heightMin = 140, heightMax = 200;
+        const ageMin = 20, ageMax = 80;
+        const weightMin = 30, weightMax = 200;
 
-  if (inspVol >= globalGoalVolume) {
-    inspSelect.value = "4";
-  } else if (inspVol >= globalAlertVolume && inspVol < globalGoalVolume) {
-    inspSelect.value = "3";
-  } else if (inspVol > 0 && inspVol < globalAlertVolume) {
-    inspSelect.value = "2";
-  } else {
-    inspSelect.value = "1"; // unable to do incentive spirometry or invalid
-  }
-}
+        const hVal = parseFloat(document.getElementById('height').value);
+        const ageVal = parseFloat(document.getElementById('age').value);
+        const wVal = parseFloat(document.getElementById('weight').value);
+        const activeVol = parseFloat(document.getElementById('active_vol').value) || 0;
 
-function predictIC() {
-  const sex = document.getElementById("sex").value;
-  const heightCm = parseFloat(document.getElementById("height").value);
-  const age = parseInt(document.getElementById("age").value);
-  const weightKg = parseFloat(document.getElementById("weight").value);
-  const painScore = parseInt(document.getElementById("pain").value);
-  const inspirationScoreSelect = document.getElementById("inspiration");
-  const inspirationScoreManual = parseInt(inspirationScoreSelect.value);
-  const coughScore = parseInt(document.getElementById("cough").value);
-  const inspVolInput = document.getElementById("inspVolume");
-  const inspVol = parseFloat(inspVolInput.value);
-  const output = document.getElementById("output");
+        const painScore = parseInt(document.querySelector('input[name="pain"]:checked').value);
+        const coughScore = parseInt(document.querySelector('input[name="cough"]:checked').value);
 
-  if (
-    isNaN(heightCm) ||
-    isNaN(age) ||
-    isNaN(weightKg) ||
-    heightCm < 140 ||
-    heightCm > 200 ||
-    age < 20 ||
-    age > 80 ||
-    weightKg < 30 ||
-    weightKg > 200
-  ) {
-    output.innerHTML =
-      "<b>Please enter valid inputs:<br>- Height: 140–200 cm<br>- Age: 20–80 years<br>- Weight: 30–200 kg</b>";
-    return;
-  }
+        // Validation Checks
+        const hValid = hVal && hVal >= heightMin && hVal <= heightMax;
+        const ageValid = ageVal && ageVal >= ageMin && ageVal <= ageMax;
+        const wValid = wVal && wVal >= weightMin && wVal <= weightMax;
 
-  // Convert cm to inches
-  const heightIn = heightCm / 2.54;
+        // UI Element References
+        const elIC = document.getElementById('res_ic');
+        const elGoal = document.getElementById('res_goal');
+        const elAlert = document.getElementById('res_alert');
+        const elPic = document.getElementById('res_pic');
+        const elInspFeedback = document.getElementById('inspiration-feedback');
 
-  // Get nearest height and age available in table
-  const heightKeys = Object.keys(icTable[sex]).map(Number);
-  const ageKeys = [20, 30, 40, 50, 60, 70, 80];
+        if (!hValid || !ageValid || !wValid) {
+          // Clear or dash out results if data is invalid/incomplete
+          elIC.textContent = "-";
+          elGoal.textContent = "-";
+          elAlert.textContent = "-";
+          elPic.textContent = "-";
+          elInspFeedback.style.display = 'none';
+          return;
+        }
 
-  const nearestHeight = nearestValue(heightKeys, heightIn);
-  const nearestAge = nearestValue(ageKeys, age);
+        // 2. Logic Implementation
+        // Height in inches for table lookup
+        const heightIn = hVal / 2.54;
+        const hKeys = Object.keys(app.icTable[sex]).map(Number);
+        const ageKeys = [20, 30, 40, 50, 60, 70, 80];
 
-  const predictedIC = icTable[sex][nearestHeight][nearestAge];
+        const nearestH = app.nearestValue(hKeys, heightIn);
+        const nearestAge = app.nearestValue(ageKeys, ageVal);
 
-  // Calculate goal volume (80% predicted IC)
-  const goalVolume = predictedIC * 0.8;
+        const predictedIC = app.icTable[sex][nearestH][nearestAge];
 
-  // Calculate alert volume (15 x weight kg)
-  const alertVolume = 15 * weightKg;
+        // Derived Volumes
+        const goalVolume = Math.round(predictedIC * 0.8);
+        const alertVolume = Math.round(15 * wVal);
 
-  // Save globally for inspiration auto selection
-  globalGoalVolume = goalVolume;
-  globalAlertVolume = alertVolume;
+        // 3. Determine Inspiration Score
+        // 4: > Goal
+        // 3: Alert - Goal
+        // 2: < Alert
+        // 1: Unable
+        let inspScore = 1;
+        let inspMsg = "Unable performing or no data";
+        let msgClass = "feedback-bad";
 
-  // If incentive spirometer volume given but inspiration dropdown not set, auto-set it here as well
-  if (!inspirationScoreManual && !isNaN(inspVol) && inspVol > 0) {
-    if (inspVol >= goalVolume) {
-      inspirationScoreSelect.value = "4";
-    } else if (inspVol >= alertVolume && inspVol < goalVolume) {
-      inspirationScoreSelect.value = "3";
-    } else if (inspVol > 0 && inspVol < alertVolume) {
-      inspirationScoreSelect.value = "2";
-    } else {
-      inspirationScoreSelect.value = "1";
-    }
-  }
+        if (activeVol > 0) {
+          if (activeVol >= goalVolume) {
+            inspScore = 4;
+            inspMsg = "4 - Above Goal Volume";
+            msgClass = "feedback-good";
+          } else if (activeVol >= alertVolume) {
+            inspScore = 3;
+            inspMsg = "3 - Goal to Alert Volume";
+            msgClass = "feedback-warn";
+          } else {
+            inspScore = 2;
+            inspMsg = "2 - Below Alert Volume";
+            msgClass = "feedback-bad";
+          }
+        } else {
+          inspMsg = "1 - Unable to perform / No attempt";
+          msgClass = "feedback-bad";
+        }
 
-  // Calculate PIC Score (sum of pain, inspiration, cough)
-  // Inspiration score comes from dropdown, manually or auto-set
-  const inspirationScore = parseInt(inspirationScoreSelect.value) || 1;
+        // 4. Update UI
+        elIC.textContent = predictedIC.toLocaleString() + " mL";
+        elGoal.textContent = goalVolume.toLocaleString() + " mL";
+        elAlert.textContent = alertVolume.toLocaleString() + " mL";
 
-  const totalPICScore = painScore + inspirationScore + coughScore;
+        // Update Inspiration Feedback
+        elInspFeedback.textContent = inspMsg;
+        elInspFeedback.className = "feedback-message " + msgClass;
+        elInspFeedback.style.display = 'block';
 
-  output.innerHTML = `
-    <b>Predicted Inspiratory Capacity:</b><br>
-    Sex: ${sex.charAt(0).toUpperCase() + sex.slice(1)}<br>
-    Height: ${heightCm.toFixed(1)} cm (${nearestHeight.toFixed(1)}" reference)<br>
-    Age: ${age} yr (nearest ${nearestAge})<br>
-    Weight: ${weightKg.toFixed(1)} kg<br><br>
-    <h3>${predictedIC.toLocaleString()} mL</h3>
-    <b>Goal Volume (80% of predicted):</b> ${goalVolume.toLocaleString(undefined, {
-      maximumFractionDigits: 0,
-    })} mL<br>
-    <b>Alert Volume (15 × weight):</b> ${alertVolume.toLocaleString(undefined, {
-      maximumFractionDigits: 0,
-    })} mL
-    <hr>
-    <h3>PIC Score</h3>
-    Pain Score: ${painScore}<br>
-    Inspiration Score: ${inspirationScore}<br>
-    Cough Score: ${coughScore}<br>
-    <b>Total PIC Score: ${totalPICScore}</b>
-  `;
-}
-</script>
+        // Update Total PIC
+        const totalPIC = painScore + coughScore + inspScore;
+        elPic.textContent = totalPIC + " / 10";
+      }
+    };
+  </script>
 
 </body>
+
 </html>
